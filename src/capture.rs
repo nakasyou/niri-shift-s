@@ -76,6 +76,7 @@ pub fn copy_image_to_clipboard(path: &Path) {
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(&bytes);
     }
+    let _ = child.wait();
 }
 
 pub fn copy_file_to_clipboard(path: &Path) {
@@ -93,6 +94,7 @@ pub fn copy_file_to_clipboard(path: &Path) {
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(uri.as_bytes());
     }
+    let _ = child.wait();
 }
 
 pub fn save_screenshot(
