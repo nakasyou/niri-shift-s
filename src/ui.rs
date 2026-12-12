@@ -1,4 +1,4 @@
-use crate::capture::{notify, save_screenshot, Rect, ScreenRecorder};
+use crate::capture::{capture_and_save_screenshot, notify, Rect, ScreenRecorder};
 use crate::niri::OutputInfo;
 use gtk4::cairo;
 use gtk4::gdk;
@@ -885,33 +885,18 @@ pub fn build_overlay(
 
             match kind {
                 CaptureKind::Screenshot => {
-                    let w = if canvas.width() > 0 {
-                        canvas.width()
-                    } else {
-                        output_info.logical_width
-                    };
-                    let h = if canvas.height() > 0 {
-                        canvas.height()
-                    } else {
-                        output_info.logical_height
-                    };
                     window.set_visible(false);
-                    // Wait briefly for compositor to unmap overlay before capturing
-                    let tmp_path = std::env::temp_dir()
-                        .join(format!("niri-shift-s-{}.png", output_info.name));
+                    // Wait briefly for compositor to unmap overlay before capturing with grim
                     let window_c = window.clone();
                     let app_c = app.clone();
-                    glib::timeout_add_local_once(Duration::from_millis(60), move || {
-                        match crate::niri::capture_focused_screen(&tmp_path) {
-                            Ok(src_path) => {
-                                if let Err(err) = save_screenshot(&src_path, region, w, h) {
-                                    notify("Screenshot failed", &err, "dialog-error");
-                                }
-                                let _ = std::fs::remove_file(&src_path);
-                            }
-                            Err(err) => {
-                                notify("Screenshot failed", &err, "dialog-error");
-                            }
+                    glib::timeout_add_local_once(Duration::from_millis(40), move || {
+                        if let Err(err) = capture_and_save_screenshot(
+                            &output_info.name,
+                            output_info.logical_x,
+                            output_info.logical_y,
+                            region,
+                        ) {
+                            notify("Screenshot failed", &err, "dialog-error");
                         }
                         window_c.close();
                         app_c.quit();

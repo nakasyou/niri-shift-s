@@ -35,7 +35,7 @@
 
           preFixup = ''
             gappsWrapperArgs+=(
-              --suffix PATH : "${pkgs.lib.makeBinPath [ pkgs.wl-clipboard pkgs.libnotify pkgs.gpu-screen-recorder ]}"
+              --suffix PATH : "${pkgs.lib.makeBinPath [ pkgs.grim pkgs.wl-clipboard pkgs.libnotify pkgs.gpu-screen-recorder ]}"
             )
           '';
 

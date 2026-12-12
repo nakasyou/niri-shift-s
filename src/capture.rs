@@ -97,36 +97,31 @@ pub fn copy_file_to_clipboard(path: &Path) {
     let _ = child.wait();
 }
 
-pub fn save_screenshot(
-    source_image: &Path,
+pub fn capture_and_save_screenshot(
+    output_name: &str,
+    output_x: i32,
+    output_y: i32,
     region: Option<Rect>,
-    logical_width: i32,
-    logical_height: i32,
 ) -> Result<PathBuf, String> {
     let timestamp = Local::now().format("%Y-%m-%d_%H-%M-%S");
     let out_path = screenshots_dir().join(format!("Screenshot_{timestamp}.png"));
 
-    let img = image::open(source_image)
-        .map_err(|e| format!("Failed to open captured image: {e}"))?;
-
+    let mut cmd = Command::new("grim");
     if let Some(r) = region {
-        let sx = img.width() as f64 / logical_width.max(1) as f64;
-        let sy = img.height() as f64 / logical_height.max(1) as f64;
-
-        let left = ((r.x as f64 * sx).round() as i64).clamp(0, img.width() as i64 - 1) as u32;
-        let top = ((r.y as f64 * sy).round() as i64).clamp(0, img.height() as i64 - 1) as u32;
-        let right = (((r.x + r.width) as f64 * sx).round() as i64)
-            .clamp(left as i64 + 1, img.width() as i64) as u32;
-        let bottom = (((r.y + r.height) as f64 * sy).round() as i64)
-            .clamp(top as i64 + 1, img.height() as i64) as u32;
-
-        let cropped = img.crop_imm(left, top, right - left, bottom - top);
-        cropped
-            .save(&out_path)
-            .map_err(|e| format!("Failed to save cropped screenshot: {e}"))?;
+        let gx = output_x + r.x;
+        let gy = output_y + r.y;
+        cmd.args(["-g", &format!("{gx},{gy} {}x{}", r.width.max(1), r.height.max(1))]);
     } else {
-        img.save(&out_path)
-            .map_err(|e| format!("Failed to save screenshot: {e}"))?;
+        cmd.args(["-o", output_name]);
+    }
+    cmd.arg(&out_path);
+
+    let output = cmd
+        .output()
+        .map_err(|e| format!("Failed to run grim: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("grim failed: {stderr}"));
     }
 
     copy_image_to_clipboard(&out_path);
